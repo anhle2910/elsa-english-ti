@@ -54,6 +54,17 @@ export function createInitialProgress(): ProgressState {
       speedPop: 0,
     },
     gamesPlayed: 0,
+    activityCounts: {
+      speak: 0,
+      catcher: 0,
+      memory: 0,
+      speedPop: 0,
+      phonics: 0,
+      spellchat: 0,
+      grammar: 0,
+      nature: 0,
+      music: 0,
+    },
     dailyQuests: {
       date: today,
       phonicsDone: 0,
@@ -129,6 +140,10 @@ export function loadProgress(): ProgressState {
         ...(parsed.gameHighScores ?? {}),
       },
       gamesPlayed: parsed.gamesPlayed ?? 0,
+      activityCounts: {
+        ...fallback.activityCounts,
+        ...(parsed.activityCounts ?? {}),
+      },
     };
   } catch {
     return fallback;

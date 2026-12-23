@@ -135,3 +135,57 @@ export function getTrophyBadges(progress: ProgressState): TrophyBadge[] {
     },
   ];
 }
+
+export type GameKey = 'speak' | 'catcher' | 'memory' | 'speedPop';
+
+export interface GameStatSummary {
+  key: GameKey;
+  title: string;
+  emoji: string;
+  count: number;
+  isNew: boolean;
+  statusLabel: string;
+  statusKind: 'favorite' | 'new' | 'tryMore' | 'balanced';
+}
+
+export function getGameStats(progress: ProgressState): {
+  items: GameStatSummary[];
+  recommended: GameStatSummary;
+  unplayedCount: number;
+} {
+  const c = progress.activityCounts;
+  const raw: { key: GameKey; title: string; emoji: string; count: number }[] = [
+    { key: 'speak', title: 'Speak & Shine!', emoji: '🎤', count: c.speak },
+    { key: 'catcher', title: 'Snowflake Catcher', emoji: '❄️', count: c.catcher },
+    { key: 'memory', title: 'Crystal Memory', emoji: '🃏', count: c.memory },
+    { key: 'speedPop', title: 'Speed Quiz Pop!', emoji: '⚡', count: c.speedPop },
+  ];
+
+  const maxCount = Math.max(...raw.map((r) => r.count));
+  const minCount = Math.min(...raw.map((r) => r.count));
+
+  const items: GameStatSummary[] = raw.map((r) => {
+    const isNew = r.count === 0;
+    let statusKind: GameStatSummary['statusKind'] = 'balanced';
+    let statusLabel = '✨ Playing!';
+    if (isNew) {
+      statusKind = 'new';
+      statusLabel = '🆕 New! +2⭐ Bonus';
+    } else if (maxCount > 0 && r.count === maxCount && maxCount > minCount) {
+      statusKind = 'favorite';
+      statusLabel = '🔥 Favorite!';
+    } else if (r.count === minCount && maxCount > minCount) {
+      statusKind = 'tryMore';
+      statusLabel = '🌱 Play more!';
+    }
+    return { ...r, isNew, statusKind, statusLabel };
+  });
+
+  // Recommend first unplayed game, otherwise the least-played game
+  const sortedByLeast = [...items].sort((a, b) => a.count - b.count);
+  return {
+    items,
+    recommended: sortedByLeast[0],
+    unplayedCount: items.filter((i) => i.isNew).length,
+  };
+}

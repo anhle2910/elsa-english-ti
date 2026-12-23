@@ -33,6 +33,17 @@ export interface ProgressState {
     speedPop: number;
   };
   gamesPlayed: number;
+  activityCounts: {
+    speak: number;
+    catcher: number;
+    memory: number;
+    speedPop: number;
+    phonics: number;
+    spellchat: number;
+    grammar: number;
+    nature: number;
+    music: number;
+  };
   dailyQuests: {
     date: string;
     phonicsDone: number;

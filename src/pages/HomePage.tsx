@@ -2,7 +2,7 @@ import { Award, BookOpen, CheckCircle2, Gamepad2, MessageCircleHeart, Music, Spa
 import { AppTab, ProgressState } from '../types/app';
 import { speakText } from '../utils/speech';
 import { playCrystalTap, playSparkle } from '../utils/sound';
-import { computeLevelInfo, CRYSTAL_ACCESSORIES } from '../utils/gamification';
+import { computeLevelInfo, CRYSTAL_ACCESSORIES, getGameStats } from '../utils/gamification';
 import { PHONICS_WORLDS, STORIES } from '../data/phonicsData';
 import { GRAMMAR_UNITS } from '../data/grammarData';
 import { NATURE_CARDS } from '../data/natureData';
@@ -17,6 +17,7 @@ interface HomePageProps {
 export function HomePage({ progress, onNavigate, onClaimDaily }: HomePageProps) {
   const { profile, dailyQuests } = progress;
   const levelInfo = computeLevelInfo(progress);
+  const gameStats = getGameStats(progress);
   const equippedItem =
     CRYSTAL_ACCESSORIES.find((a) => a.id === progress.equippedAccessory) ?? CRYSTAL_ACCESSORIES[0];
   const totalPhonics = PHONICS_WORLDS.reduce((acc, w) => acc + w.words.length, 0);
@@ -164,6 +165,35 @@ export function HomePage({ progress, onNavigate, onClaimDaily }: HomePageProps) 
           </div>
         </div>
       </div>
+
+      {/* New Game / Discovery Nudge */}
+      <button
+        type="button"
+        onClick={() => {
+          playCrystalTap();
+          onNavigate('games');
+        }}
+        className="w-full text-left rounded-3xl bg-gradient-to-r from-pink-500 via-fuchsia-500 to-sky-400 p-4 text-white shadow-lg active:scale-[0.98] transition-transform"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-300 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-950 uppercase">
+              {gameStats.unplayedCount > 0 ? `🆕 ${gameStats.unplayedCount} New Games Waiting!` : '🌟 Try This Next!'}
+            </span>
+            <h2 className="mt-1 font-display text-lg font-bold truncate">
+              {gameStats.recommended.emoji} Try {gameStats.recommended.title}
+            </h2>
+            <p className="text-xs font-semibold text-white/95">
+              {gameStats.recommended.isNew
+                ? 'First-time bonus: +2 Extra Stars ⭐!'
+                : `Played ${gameStats.recommended.count}x — tap to play & see your stats!`}
+            </p>
+          </div>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/25 text-2xl">
+            🎮
+          </div>
+        </div>
+      </button>
 
       {/* Daily Quest Card */}
       <div className="glass-card rounded-3xl p-4">

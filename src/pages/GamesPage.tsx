@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Award, Check, Gamepad2, Lock, Mic, Sparkles, Timer, Trophy, Volume2, Zap } from 'lucide-react';
+import { ArrowLeft, Award, BarChart3, Check, Gamepad2, Lock, Mic, Sparkles, Timer, Trophy, Volume2, Zap } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { PHONICS_WORLDS } from '../data/phonicsData';
 import { ProgressState } from '../types/app';
@@ -12,11 +12,11 @@ import {
   speakWord,
 } from '../utils/speech';
 import { playCrystalTap, playGentleTryAgain, playSparkle, playSuccessChime } from '../utils/sound';
-import { CRYSTAL_ACCESSORIES, getTrophyBadges } from '../utils/gamification';
+import { CRYSTAL_ACCESSORIES, GameKey, getGameStats, getTrophyBadges } from '../utils/gamification';
 
 interface GamesPageProps {
   progress: ProgressState;
-  onGameComplete: (game: 'catcher' | 'memory' | 'speedPop', metric: number, stars: number, crystals: number) => void;
+  onGameComplete: (game: GameKey, metric: number, stars: number, crystals: number) => void;
   onBuyOrEquipAccessory: (id: string, cost: number) => boolean;
 }
 
@@ -72,6 +72,12 @@ export function GamesPage({ progress, onGameComplete, onBuyOrEquipAccessory }: G
   const [shopToast, setShopToast] = useState<string | null>(null);
   const wordPool = useMemo(() => getAllGameWords(), []);
   const badges = useMemo(() => getTrophyBadges(progress), [progress]);
+  const gameStats = useMemo(() => getGameStats(progress), [progress]);
+  const statByKey = useMemo(
+    () => Object.fromEntries(gameStats.items.map((it) => [it.key, it])) as Record<GameKey, (typeof gameStats.items)[number]>,
+    [gameStats]
+  );
+  const maxGameCount = Math.max(1, ...gameStats.items.map((it) => it.count));
 
   // =============================================
   // Game 0: Duolingo-Style Speak & Shine!
@@ -128,7 +134,7 @@ export function GamesPage({ progress, onGameComplete, onBuyOrEquipAccessory }: G
       playSuccessChime();
       confetti({ particleCount: 55, spread: 65, origin: { y: 0.65 } });
       setSpeakStreak((s) => s + 1);
-      onGameComplete('speedPop', (speakStreak + 1) * 10, 2, 5);
+      onGameComplete('speak', (speakStreak + 1) * 10, 2, 5);
     } else {
       playGentleTryAgain();
       setSpeakStreak(0);
@@ -750,6 +756,13 @@ export function GamesPage({ progress, onGameComplete, onBuyOrEquipAccessory }: G
   // =============================================
   // Arcade Hub + Crystal Shop + Badges
   // =============================================
+  const launchByKey = (key: GameKey) => {
+    if (key === 'speak') startSpeakGame();
+    else if (key === 'catcher') startCatcher();
+    else if (key === 'memory') startMemory();
+    else startSpeedPop();
+  };
+
   return (
     <div className="space-y-4 pb-6 animate-pop-in">
       <div className="glass-card rounded-3xl p-4 flex items-center justify-between gap-3">
@@ -766,6 +779,33 @@ export function GamesPage({ progress, onGameComplete, onBuyOrEquipAccessory }: G
         </span>
       </div>
 
+      {/* Elsa Recommends New / Least-Played Game */}
+      <div className="rounded-3xl bg-gradient-to-r from-fuchsia-500 via-pink-500 to-amber-400 p-4 text-white shadow-lg">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase">
+              <Sparkles className="h-3 w-3" />
+              {gameStats.recommended.isNew ? 'Try a New Game! (+2⭐ Bonus)' : 'Elsa’s Next Challenge!'}
+            </span>
+            <h3 className="mt-1 font-display text-lg font-bold truncate">
+              {gameStats.recommended.emoji} {gameStats.recommended.title}
+            </h3>
+            <p className="text-xs font-semibold text-white/95">
+              {gameStats.recommended.isNew
+                ? 'You have not tried this game yet — tap to get a first-time bonus!'
+                : `Played ${gameStats.recommended.count} time(s) — let’s level it up!`}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => launchByKey(gameStats.recommended.key)}
+            className="gold-btn shrink-0 rounded-2xl px-4 py-2.5 font-display text-sm font-bold text-amber-950"
+          >
+            Play Now!
+          </button>
+        </div>
+      </div>
+
       {/* 4 Mini-Games */}
       <div className="grid grid-cols-1 gap-3">
         <button
@@ -775,9 +815,14 @@ export function GamesPage({ progress, onGameComplete, onBuyOrEquipAccessory }: G
         >
           <div className="flex items-center justify-between gap-3">
             <div>
-              <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase">
-                Duolingo Style • Microphone Check
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase">
+                  Duolingo Style • Played {statByKey.speak.count}x
+                </span>
+                <span className="rounded-full bg-amber-300 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-950">
+                  {statByKey.speak.statusLabel}
+                </span>
+              </div>
               <h3 className="mt-1 font-display text-xl font-bold">🎤 Speak & Shine!</h3>
               <p className="text-xs font-semibold text-white/95">Tap the mic & pronounce words & sentences aloud!</p>
             </div>
@@ -792,9 +837,14 @@ export function GamesPage({ progress, onGameComplete, onBuyOrEquipAccessory }: G
         >
           <div className="flex items-center justify-between gap-3">
             <div>
-              <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase">
-                Listening & Reading • Best: {progress.gameHighScores.catcher}
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase">
+                  Best: {progress.gameHighScores.catcher} • Played {statByKey.catcher.count}x
+                </span>
+                <span className="rounded-full bg-amber-300 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-950">
+                  {statByKey.catcher.statusLabel}
+                </span>
+              </div>
               <h3 className="mt-1 font-display text-xl font-bold">❄️ Snowflake Word Catcher</h3>
               <p className="text-xs font-semibold text-white/95">Tap the falling snowflake that matches the voice!</p>
             </div>
@@ -809,9 +859,14 @@ export function GamesPage({ progress, onGameComplete, onBuyOrEquipAccessory }: G
         >
           <div className="flex items-center justify-between gap-3">
             <div>
-              <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase">
-                Vocabulary Memory • {progress.gameHighScores.memoryBestMoves > 0 ? `Best: ${progress.gameHighScores.memoryBestMoves} moves` : '6 Pairs'}
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase">
+                  {progress.gameHighScores.memoryBestMoves > 0 ? `Best: ${progress.gameHighScores.memoryBestMoves} moves` : '6 Pairs'} • Played {statByKey.memory.count}x
+                </span>
+                <span className="rounded-full bg-amber-300 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-950">
+                  {statByKey.memory.statusLabel}
+                </span>
+              </div>
               <h3 className="mt-1 font-display text-xl font-bold">🃏 Crystal Memory Match</h3>
               <p className="text-xs font-semibold text-white/95">Flip cards to match animals & English words!</p>
             </div>
@@ -826,15 +881,76 @@ export function GamesPage({ progress, onGameComplete, onBuyOrEquipAccessory }: G
         >
           <div className="flex items-center justify-between gap-3">
             <div>
-              <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase flex items-center gap-1 w-fit">
-                <Zap className="h-3 w-3" /> 45s Rush • Best: {progress.gameHighScores.speedPop}
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase flex items-center gap-1 w-fit">
+                  <Zap className="h-3 w-3" /> Best: {progress.gameHighScores.speedPop} • Played {statByKey.speedPop.count}x
+                </span>
+                <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-extrabold text-rose-600">
+                  {statByKey.speedPop.statusLabel}
+                </span>
+              </div>
               <h3 className="mt-1 font-display text-xl font-bold">⚡ Speed Quiz Pop!</h3>
               <p className="text-xs font-semibold text-white/95">Beat the clock on words & quick grammar!</p>
             </div>
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/25 text-3xl">⚡</div>
           </div>
         </button>
+      </div>
+
+      {/* My Play Stats (Most vs Least Played) */}
+      <div className="glass-card rounded-3xl p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="font-display text-lg font-bold text-pink-700 flex items-center gap-1.5">
+            <BarChart3 className="h-5 w-5 text-sky-500" /> My Play Stats
+          </h3>
+          <span className="text-[11px] font-bold text-slate-500">
+            {gameStats.unplayedCount > 0 ? `${gameStats.unplayedCount} new to try!` : 'All games tried! 🎉'}
+          </span>
+        </div>
+        <div className="space-y-2.5">
+          {[...gameStats.items]
+            .sort((a, b) => b.count - a.count)
+            .map((item) => {
+              const pct = item.count === 0 ? 6 : Math.round((item.count / maxGameCount) * 100);
+              return (
+                <div key={item.key} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="text-slate-700">
+                      {item.emoji} {item.title}
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                          item.statusKind === 'favorite'
+                            ? 'bg-amber-100 text-amber-700'
+                            : item.statusKind === 'new'
+                            ? 'bg-pink-100 text-pink-700'
+                            : item.statusKind === 'tryMore'
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-sky-100 text-sky-700'
+                        }`}
+                      >
+                        {item.statusLabel}
+                      </span>
+                      <span className="text-slate-600 w-12 text-right">{item.count}x</span>
+                    </span>
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-pink-50">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        item.statusKind === 'favorite'
+                          ? 'bg-gradient-to-r from-amber-400 to-rose-400'
+                          : item.statusKind === 'new'
+                          ? 'bg-pink-200'
+                          : 'bg-gradient-to-r from-sky-400 to-pink-400'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+        </div>
       </div>
 
       {/* Elsa's Crystal Companion Shop */}

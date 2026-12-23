@@ -74,6 +74,10 @@ export default function App() {
         stars: prev.stars + (already ? 0 : 1),
         crystals: prev.crystals + (already ? 1 : 3),
         completedPhonicsWords: already ? prev.completedPhonicsWords : [...prev.completedPhonicsWords, wordId],
+        activityCounts: {
+          ...prev.activityCounts,
+          phonics: prev.activityCounts.phonics + 1,
+        },
         dailyQuests: {
           ...prev.dailyQuests,
           phonicsDone: prev.dailyQuests.phonicsDone + 1,
@@ -90,6 +94,10 @@ export default function App() {
         stars: prev.stars + (already ? 1 : 3),
         crystals: prev.crystals + (already ? 2 : 8),
         completedStories: already ? prev.completedStories : [...prev.completedStories, storyId],
+        activityCounts: {
+          ...prev.activityCounts,
+          phonics: prev.activityCounts.phonics + 1,
+        },
         dailyQuests: {
           ...prev.dailyQuests,
           phonicsDone: prev.dailyQuests.phonicsDone + 2,
@@ -106,6 +114,10 @@ export default function App() {
         stars: prev.stars + (already ? 0 : 1),
         crystals: prev.crystals + (already ? 1 : 4),
         spelledWords: already ? prev.spelledWords : [...prev.spelledWords, wordId],
+        activityCounts: {
+          ...prev.activityCounts,
+          spellchat: prev.activityCounts.spellchat + 1,
+        },
         dailyQuests: {
           ...prev.dailyQuests,
           phonicsDone: prev.dailyQuests.phonicsDone + 1,
@@ -122,6 +134,10 @@ export default function App() {
         stars: prev.stars + (already ? 1 : 2),
         crystals: prev.crystals + (already ? 2 : 6),
         completedChats: already ? prev.completedChats : [...prev.completedChats, chatId],
+        activityCounts: {
+          ...prev.activityCounts,
+          spellchat: prev.activityCounts.spellchat + 1,
+        },
       };
     });
   }, []);
@@ -134,6 +150,10 @@ export default function App() {
         stars: prev.stars + Math.max(2, Math.round(score / 2)),
         crystals: prev.crystals + score * 2,
         grammarScores: { ...prev.grammarScores, [unitId]: best },
+        activityCounts: {
+          ...prev.activityCounts,
+          grammar: prev.activityCounts.grammar + 1,
+        },
         dailyQuests: {
           ...prev.dailyQuests,
           grammarDone: prev.dailyQuests.grammarDone + 1,
@@ -170,6 +190,10 @@ export default function App() {
         stars: prev.stars + (already ? 0 : 2),
         crystals: prev.crystals + (already ? 1 : 3),
         quizzedNatureCards: already ? prev.quizzedNatureCards : [...prev.quizzedNatureCards, cardId],
+        activityCounts: {
+          ...prev.activityCounts,
+          nature: prev.activityCounts.nature + 1,
+        },
         dailyQuests: {
           ...prev.dailyQuests,
           natureOrSongDone: prev.dailyQuests.natureOrSongDone + 1,
@@ -186,6 +210,10 @@ export default function App() {
         stars: prev.stars + (already ? 1 : 3),
         crystals: prev.crystals + (already ? 3 : 8),
         masteredSongs: already ? prev.masteredSongs : [...prev.masteredSongs, songId],
+        activityCounts: {
+          ...prev.activityCounts,
+          music: prev.activityCounts.music + 1,
+        },
         dailyQuests: {
           ...prev.dailyQuests,
           natureOrSongDone: prev.dailyQuests.natureOrSongDone + 1,
@@ -206,7 +234,7 @@ export default function App() {
   }, []);
 
   const handleGameComplete = useCallback(
-    (game: 'catcher' | 'memory' | 'speedPop', metric: number, stars: number, crystals: number) => {
+    (game: 'speak' | 'catcher' | 'memory' | 'speedPop', metric: number, stars: number, crystals: number) => {
       setProgress((prev) => {
         const nextScores = { ...prev.gameHighScores };
         if (game === 'catcher') nextScores.catcher = Math.max(nextScores.catcher, metric);
@@ -215,11 +243,16 @@ export default function App() {
           nextScores.memoryBestMoves =
             nextScores.memoryBestMoves === 0 ? metric : Math.min(nextScores.memoryBestMoves, metric);
         }
+        const firstTimeBonus = prev.activityCounts[game] === 0 ? 2 : 0;
         return {
           ...prev,
-          stars: prev.stars + stars,
+          stars: prev.stars + stars + firstTimeBonus,
           crystals: prev.crystals + crystals,
           gamesPlayed: prev.gamesPlayed + 1,
+          activityCounts: {
+            ...prev.activityCounts,
+            [game]: prev.activityCounts[game] + 1,
+          },
           gameHighScores: nextScores,
         };
       });

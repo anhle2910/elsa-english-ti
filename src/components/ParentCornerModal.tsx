@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Lock, RotateCcw, ShieldCheck, Sparkles, Volume2, X } from 'lucide-react';
 import { ProgressState } from '../types/app';
+import { getGameStats } from '../utils/gamification';
 import { PHONICS_WORLDS, STORIES } from '../data/phonicsData';
 import { GRAMMAR_UNITS } from '../data/grammarData';
 import { NATURE_CARDS } from '../data/natureData';
@@ -161,6 +162,58 @@ export function ParentCornerModal({
                   <p className="mt-0.5 text-[11px] text-slate-500">{item.detail}</p>
                 </div>
               ))}
+            </div>
+
+            {/* Play Balance Statistics (Most vs Least Played) */}
+            <div className="rounded-2xl bg-sky-50/90 p-4 space-y-2.5 border border-sky-100">
+              <h3 className="font-display text-sm font-bold text-sky-800">
+                📊 Thống kê trò chơi & hoạt động (Chơi nhiều / Chơi ít)
+              </h3>
+              {(() => {
+                const { items } = getGameStats(progress);
+                const activityRows = [
+                  ...items.map((g) => ({ label: `${g.emoji} Game: ${g.title}`, count: g.count })),
+                  { label: '🪄 Phonics & Truyện', count: progress.activityCounts.phonics },
+                  { label: '💬 Chat & Đánh vần', count: progress.activityCounts.spellchat },
+                  { label: '🌷 Ngữ pháp', count: progress.activityCounts.grammar },
+                  { label: '🦋 Khám phá Thiên nhiên', count: progress.activityCounts.nature },
+                  { label: '🎤 Sân khấu Ca nhạc', count: progress.activityCounts.music },
+                ].sort((a, b) => b.count - a.count);
+                const maxC = Math.max(1, ...activityRows.map((r) => r.count));
+                return activityRows.map((row, idx) => (
+                  <div key={row.label} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                      <span>{row.label}</span>
+                      <span className="flex items-center gap-1.5">
+                        {idx === 0 && row.count > 0 && (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-700">
+                            🔥 Chơi nhiều nhất
+                          </span>
+                        )}
+                        {row.count === 0 && (
+                          <span className="rounded-full bg-pink-100 px-2 py-0.5 text-[10px] font-extrabold text-pink-700">
+                            🌱 Chưa thử
+                          </span>
+                        )}
+                        {row.count > 0 && idx >= activityRows.length - 2 && maxC > row.count && (
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
+                            🌱 Chơi ít
+                          </span>
+                        )}
+                        <span className="text-sky-700 w-10 text-right">{row.count} lần</span>
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-white">
+                      <div
+                        className={`h-full rounded-full ${
+                          row.count === 0 ? 'bg-pink-200' : 'bg-gradient-to-r from-sky-400 to-pink-400'
+                        }`}
+                        style={{ width: `${row.count === 0 ? 5 : Math.round((row.count / maxC) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                ));
+              })()}
             </div>
 
             {/* Child name */}
